@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A word for you</title>
+<meta name="claude:search" content="A romantic pink word-guessing game in the style of Wordle, with one secret six-letter word and six tries. The player types guesses on a heart-themed keyboard, gets colour clues and optional hints, and finds a love note at the end. Soft pink sky, clouds and floating hearts.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Pacifico&display=swap">
+<style>
+:root{--ink:#5c1033;--rose:#d81b60;--butter:#ffd36b;--miss:#8c6375;--t:clamp(36px,min(13.4vw,7.3vh),60px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;color:var(--ink);background:#ffc4d9;font:500 16px/1.45 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.cl{animation:drift 16s ease-in-out infinite alternate}.cl.b{animation-duration:23s;animation-direction:alternate-reverse}
+@keyframes drift{to{transform:translateX(40px)}}
+</style>
+<svg id="sky" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="g" x2="0" y2="1"><stop stop-color="#ff9fc3"/><stop offset="1" stop-color="#ffe6e4"/></linearGradient>
+<path id="cloud" d="M20 80a34 34 0 0 1 12-66 50 50 0 0 1 92-8 40 40 0 0 1 62 22 27 27 0 0 1 4 52z"/>
+<path id="h" d="M0 30C-46 0-30-32-10-26-4-24 0-18 0-14 0-18 4-24 10-26 30-32 46 0 0 30z"/>
+</defs>
+<path fill="url(#g)" d="M0 0h1000v1000H0z"/>
+<use href="#h" transform="translate(500 480) scale(13)" fill="#ffd9e4" opacity=".55"/>
+<g fill="#fff"><g class="cl" opacity=".85"><use href="#cloud" x="60" y="170"/><use href="#cloud" x="780" y="330"/></g>
+<g class="cl b" opacity=".6"><use href="#cloud" x="740" y="90"/><use href="#cloud" x="130" y="480"/></g></g>
+<path fill="#ffb3cd" d="M0 850q180-130 400-40t600-70v260H0z"/>
+<path fill="#ff8fb6" d="M0 930q260-110 520-30t480-40v140H0z"/>
+<g fill="#ffe0ea"><use href="#h" transform="translate(90 935) scale(.6)"/><use href="#h" transform="translate(290 945) scale(.4)"/><use href="#h" transform="translate(700 950) scale(.5)"/><use href="#h" transform="translate(920 920) scale(.6)"/></g>
+</svg>
+
+<style>
+main{min-height:100%;max-width:560px;margin:auto;padding:12px 10px 16px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px}
+header{text-align:center}
+h1{font:400 clamp(32px,8vw,42px)/1.25 Pacifico,cursive;margin:0}
+header p{margin:0}
+.k{display:inline-block;padding:0 9px;border-radius:9px}
+.k.y{background:var(--rose);color:#fff}.k.m{background:var(--butter)}
+</style>
+<main>
+<header>
+<h1>A word for you</h1>
+<p>Six letters, six tries, one secret word.</p>
+<p><span class="k y">right spot</span> <span class="k m">wrong spot</span></p>
+</header>
+
+<style>
+#board{display:grid;gap:6px;padding:12px;background:#fff6f9;border-radius:26px;box-shadow:0 8px 0 #f277a4,0 18px 30px #b0305f40}
+.row{display:grid;grid-template-columns:repeat(6,var(--t));gap:6px}
+@media(max-width:400px){:root{--t:clamp(34px,min(13vw,7.3vh),50px)}#board,.row{gap:5px}#board{padding:10px}}
+.tile{position:relative;height:var(--t);display:grid;place-items:center;border-radius:14px;background:#ffe3ec;box-shadow:inset 0 0 0 2px #ffbdd2;font-size:calc(var(--t)*.56);font-weight:600;line-height:1}
+.tile.on{background:#fff;box-shadow:inset 0 0 0 3px #f277a4;animation:pop .14s}
+.y.tile,.m.tile,.n.tile{box-shadow:none}
+.tile.y{background:var(--rose);color:#fff}.tile.m{background:var(--butter)}.tile.n{background:var(--miss);color:#fff}
+.tile.flip{animation:flip .5s backwards;animation-delay:calc(var(--i)*.16s)}
+.row.shake{animation:shake .4s}
+@keyframes pop{50%{transform:scale(1.1)}}
+@keyframes flip{0%{transform:scaleY(1);background:#fff;color:var(--ink)}49%{transform:scaleY(0);background:#fff;color:var(--ink)}50%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+</style>
+<div id="board" role="group" aria-label="Guesses"></div>
+
+<style>
+#bar{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;min-height:44px}
+#msg{font-weight:600}
+#hint{min-height:44px;padding:0 18px;border-radius:22px;background:#fff6f9;flex:none;font-weight:600;box-shadow:0 3px 0 #f277a4}
+</style>
+<div id="bar"><span id="msg" role="status">Type your first guess</span><button id="hint">Get a hint</button></div>
+
+<style>
+#kb{width:100%;display:grid;gap:7px;touch-action:manipulation}
+#kb div{display:flex;gap:5px;justify-content:center}
+#kb button{flex:1;max-width:50px;height:48px;padding:0;border-radius:12px;background:#fff6f9;font-size:19px;font-weight:600;box-shadow:0 3px 0 #e56b99}
+#kb button:active{transform:translateY(3px);box-shadow:none}
+#kb .w{flex:1.7;max-width:84px;font-size:16px;background:#ffd9e6}
+#kb .y{background:var(--rose);color:#fff}#kb .m{background:var(--butter)}#kb .n{background:var(--miss);color:#fff}
+</style>
+<div id="kb" role="group" aria-label="Keyboard"></div>
+</main>
+
+<style>
+dialog{border:0;padding:0 22px 24px;width:min(420px,calc(100vw - 32px));border-radius:30px;background:#fff6f9;color:var(--ink);text-align:center;box-shadow:0 10px 0 #f277a4}
+dialog::backdrop{background:#8c1f5080}
+dialog h2{font:400 34px/1.3 Pacifico,cursive;margin:4px 0 8px}
+dialog p{margin:0 auto 18px;font-size:18px;max-width:32ch}
+dialog button{min-height:46px;padding:0 20px;border-radius:23px;font-weight:600;margin:4px;background:#ffd9e6}
+#again{background:var(--rose);color:#fff}
+#blimp{display:block;width:100%;height:auto;animation:bob 3s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(6px) rotate(-1.5deg)}to{transform:translateY(-4px) rotate(1.5deg)}}
+.heart{position:fixed;bottom:-50px;z-index:9;pointer-events:none;animation:rise var(--d) ease-in var(--w) forwards}
+@keyframes rise{to{transform:translate(var(--x),-115vh) rotate(25deg);opacity:.5}}
+</style>
+<dialog id="end" aria-labelledby="et">
+<svg id="blimp" viewBox="0 0 360 190" aria-hidden="true">
+<defs><clipPath id="c"><ellipse cx="165" cy="85" rx="125" ry="57"/></clipPath><linearGradient id="b" x2="0" y2="1"><stop stop-color="#ff9cc2"/><stop offset="1" stop-color="#ee4c88"/></linearGradient></defs>
+<path fill="#d81b60" d="M262 72l58-42q12 0 10 12l-14 43 14 43q2 12-10 12l-58-42z"/>
+<path fill="#a8124a" d="M132 134h70l-8 26q-3 8-12 8h-32q-9 0-12-8z"/>
+<g fill="#ffe9a8"><circle cx="152" cy="153" r="6"/><circle cx="171" cy="153" r="6"/><circle cx="190" cy="153" r="6"/></g>
+<ellipse cx="165" cy="85" rx="125" ry="57" fill="url(#b)"/>
+<g clip-path="url(#c)"><path fill="#c9205f" opacity=".35" d="M30 105q135 45 270-6v60H30z"/><ellipse cx="135" cy="45" rx="75" ry="11" fill="#fff" opacity=".45"/></g>
+<use href="#h" transform="translate(205 82) scale(1.05)" fill="#fff"/>
+<g fill="#5c1033"><circle cx="82" cy="82" r="6"/><circle cx="122" cy="82" r="6"/></g>
+<path d="M92 93q10 11 20 0" fill="none" stroke="#5c1033" stroke-width="4" stroke-linecap="round"/>
+<g fill="#ff7fa9" opacity=".8"><ellipse cx="70" cy="95" rx="9" ry="5"/><ellipse cx="134" cy="95" rx="9" ry="5"/></g>
+</svg>
+<h2 id="et"></h2><p id="ep"></p>
+<button id="again">Play again</button><button id="see">See the board</button>
+</dialog>
+
+<script>
+{
+/* ---------- Edit these to make it yours ---------- */
+const WIN_TITLE = "You found it, my love!";
+const WIN_NOTE  = "BLIMPY! Of all the words in the world, this one will always make me think of you.";
+const LOSE_TITLE = "So close, cutie";
+const LOSE_NOTE  = "The secret word is still waiting for you. Have a kiss for luck and try again.";
+/* The secret word, lightly scrambled so it is not readable at a glance.
+   To change it, use btoa("SIXLTR") with six capital letters. */
+const WORD = atob("QkxJTVBZ");
+/* ------------------------------------------------- */
+
+const $ = id => document.getElementById(id), N = 6, KEY = "word-for-you";
+const fresh = () => ({g: [], cur: "", hints: []});
+let s = fresh(), busy = false, run = 0;
+
+const score = w => {
+  const r = Array(N).fill("n"), left = {};
+  for (let i = 0; i < N; i++) w[i] === WORD[i] ? r[i] = "y" : left[WORD[i]] = (left[WORD[i]] || 0) + 1;
+  for (let i = 0; i < N; i++) if (r[i] === "n" && left[w[i]]) { r[i] = "m"; left[w[i]]--; }
+  return r;
+};
+const won = () => s.g[s.g.length - 1] === WORD;
+const over = () => won() || s.g.length === N;
+const say = t => $("msg").textContent = t;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+const NAMES = {y: "right spot", m: "wrong spot", n: "not in the word"};
+
+function keys() {
+  const best = {};
+  for (const w of s.g) score(w).forEach((c, i) => { if (!best[w[i]] || c === "y" || (c === "m" && best[w[i]] === "n")) best[w[i]] = c; });
+  document.querySelectorAll("#kb [data-k]").forEach(b => {
+    if (b.dataset.k.length > 1) return;
+    b.className = best[b.dataset.k] || "";
+    b.setAttribute("aria-label", b.dataset.k + (best[b.dataset.k] ? ", " + NAMES[best[b.dataset.k]] : ""));
+  });
+}
+function draw(flip = -1) {
+  $("board").innerHTML = Array.from({length: N}, (_, r) => {
+    const w = s.g[r] || (r === s.g.length ? s.cur : ""), c = s.g[r] && score(w);
+    return `<div class="row">${Array.from({length: N}, (_, i) =>
+      `<div class="tile ${c ? c[i] : w[i] ? "on" : ""} ${r === flip ? "flip" : ""}" style="--i:${i}"${c ? ` role="img" aria-label="${w[i]}, ${NAMES[c[i]]}"` : ""}>${w[i] || ""}</div>`).join("")}</div>`;
+  }).join("");
+}
+function hearts() {
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const col = ["#d81b60", "#ff6f9f", "#fff", "#ffd36b"];
+  for (let i = 0; i < 28; i++) {
+    const e = document.createElement("div");
+    e.className = "heart";
+    e.style.cssText = `left:${Math.random() * 96}%;--d:${3 + Math.random() * 3}s;--w:${Math.random() * 1.5}s;--x:${Math.random() * 120 - 60}px`;
+    e.innerHTML = `<svg width="${18 + Math.random() * 26}" viewBox="-34 -34 68 68"><use href="#h" fill="${col[i % 4]}"/></svg>`;
+    e.onanimationend = () => e.remove();
+    /* inside the dialog, so the hearts float above its backdrop */
+    $("end").append(e);
+  }
+}
+function finish() {
+  const w = won();
+  $("et").textContent = w ? WIN_TITLE : LOSE_TITLE;
+  $("ep").textContent = w ? WIN_NOTE : LOSE_NOTE;
+  $("again").textContent = w ? "Play again" : "Try again";
+  $("hint").textContent = "Play again";
+  say(w ? "You found it!" : "Out of tries");
+  if (!$("end").open) $("end").showModal();
+  if (w) hearts();
+}
+function shake(t) {
+  say(t);
+  const r = $("board").children[s.g.length];
+  r.classList.remove("shake"); r.offsetWidth; r.classList.add("shake");
+}
+function press(k) {
+  if (busy || over() || $("end").open) return;
+  if (k === "ENTER") {
+    if (s.cur.length < N) return shake("Six letters, please");
+    if (s.g.includes(s.cur)) return shake("You tried that one");
+    s.g.push(s.cur); s.cur = ""; save(); draw(s.g.length - 1);
+    busy = true; const id = run;
+    const wait = matchMedia("(prefers-reduced-motion:reduce)").matches ? 100 : 1400;
+    setTimeout(() => {
+      if (id !== run) return;
+      busy = false; keys();
+      if (over()) return finish();
+      const y = score(s.g[s.g.length - 1]).filter(c => c === "y").length, left = N - s.g.length;
+      say(y > 3 ? "Ooh, so close!" : left === 1 ? "Last try, you've got this" : `${left} tries left`);
+    }, wait);
+  } else if (k === "BACK") { s.cur = s.cur.slice(0, -1); draw(); save(); }
+  else if (s.cur.length < N) { s.cur += k; draw(); save(); }
+}
+function reset() {
+  run++; busy = false; s = fresh(); save();
+  if ($("end").open) $("end").close();
+  document.querySelectorAll(".heart").forEach(e => e.remove());
+  $("hint").textContent = "Get a hint"; say("Type your first guess"); draw(); keys();
+}
+$("hint").onclick = e => {
+  if (e.detail) $("hint").blur();
+  if (busy) return;
+  if (over()) return reset();
+  const known = new Set(s.hints);
+  s.g.forEach(w => score(w).forEach((c, i) => c === "y" && known.add(i)));
+  let i = [...WORD].findIndex((_, j) => !known.has(j));
+  if (i < 0) { s.hints = []; i = 0; }
+  s.hints.push(i); save();
+  say(`Letter ${i + 1} is ${WORD[i]}`);
+};
+$("again").onclick = reset;
+$("see").onclick = () => $("end").close();
+
+$("kb").innerHTML = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((r, i) =>
+  `<div>${i === 2 ? '<button class="w" data-k="ENTER">Enter</button>' : ""}${[...r].map(k => `<button data-k="${k}">${k}</button>`).join("")}${i === 2 ? '<button class="w" data-k="BACK" aria-label="Delete letter">Del</button>' : ""}</div>`).join("");
+$("kb").addEventListener("pointerdown", e => e.preventDefault());
+$("kb").addEventListener("click", e => { const b = e.target.closest("button"); if (b) press(b.dataset.k); });
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Enter") { if (e.target.closest?.("button")) return; e.preventDefault(); return press("ENTER"); }
+  if (e.key === "Backspace") { e.preventDefault(); return press("BACK"); }
+  /* e.code keeps typing working when the keyboard is set to a non-Latin layout */
+  const k = /^[a-z]$/i.test(e.key) ? e.key : /^Key[A-Z]$/.test(e.code) ? e.code[3] : "";
+  if (k) press(k.toUpperCase());
+});
+
+function start(d) {
+  if (!d?.g) { try { d = JSON.parse(localStorage.getItem(KEY)); } catch {} }
+  if (Array.isArray(d?.g) && d.g.length <= N && d.g.every(w => /^[A-Z]{6}$/.test(w)))
+    s = {g: d.g, cur: /^[A-Z]{0,6}$/.test(d.cur) ? d.cur : "", hints: Array.isArray(d.hints) ? d.hints : []};
+  draw(); keys();
+  if (over()) finish(); else if (s.g.length) say(`${N - s.g.length} tries left`);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => s);
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
